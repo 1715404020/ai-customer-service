@@ -173,7 +173,7 @@ body.standalone #cs-input-area { grid-column: 2; grid-row: 3; }
   function showMsg(text, type, knowledgeRefs) {
     const div = document.createElement('div');
     div.className = 'cs-msg ' + (type || 'bot');
-    let html = escapeHtml(text);
+    let html = escapeHtml(text).replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
     if (knowledgeRefs && knowledgeRefs.length) {
       html += '<div class="kb-refs"><span>引用知识库：</span>' +
         knowledgeRefs.map(k => '<span class="kb-ref-tag">' + escapeHtml(k.title || k) + '</span>').join('') + '</div>';
