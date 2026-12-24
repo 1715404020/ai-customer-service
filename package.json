@@ -1,0 +1,19 @@
+{
+  "name": "ai-customer-service",
+  "version": "1.0.0",
+  "description": "AI 智能客服系统 - 零依赖的知识库客服 + 多轮对话 + 自动转人工 + Web 管理面板",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/auth-security.test.js test/request-body.test.js test/llm-reliability.test.js test/login-limit.test.js test/backup-reliability.test.js test/store-reliability.test.js test/knowledge-retrieval.test.js && node test/smoke-test.js",
+    "test:backup": "node --test test/backup-reliability.test.js",
+    "test:login": "node --test test/login-limit.test.js",
+    "test:llm": "node --test test/llm-reliability.test.js",
+    "test:body": "node --test test/request-body.test.js",
+    "test:security": "node --test test/auth-security.test.js"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
+}

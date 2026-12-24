@@ -1,0 +1,17 @@
+{
+  "llm": {
+    "baseUrl": "https://api.siliconflow.cn/v1",
+    "apiKeyEnv": "SILICONFLOW_KEY",
+    "model": "Qwen/Qwen3-8B",
+    "temperature": 0.7,
+    "timeoutMs": 60000,
+    "maxHistoryMessages": 10
+  },
+  "autoTransfer": {
+    "enabled": true,
+    "keywords": ["人工", "投诉", "退款", "转人工", "找客服", "律师"],
+    "reply": "正在为您转接人工客服，请稍候，客服人员将尽快为您处理。"
+  },
+  "welcomeMessage": "您好，我是智能客服，很高兴为您服务！请问有什么可以帮您的？",
+  "knowledgeThreshold": 1
+}

@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智能客服在线演示</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --cs-primary: #4f8cff;
+  --cs-bg: #f5f6f8;
+  --cs-panel: #ffffff;
+  --cs-text: #1a1a2e;
+  --cs-dim: #8b8fa3;
+  --cs-border: #e0e0e8;
+  --cs-bot-bg: #f0f2f7;
+  --cs-user-bg: var(--cs-primary);
+  --cs-radius: 12px;
+}
+html, body { height: 100%; font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; color: var(--cs-text); background: #0f172a; }
+
+/* 默认（嵌入模式）：右下角悬浮窗 */
+#cs-root {
+  position: fixed;
+  right: 20px; bottom: 20px;
+  width: 380px; max-width: calc(100vw - 40px);
+  height: 560px; max-height: calc(100vh - 40px);
+  display: none; flex-direction: column;
+  background: var(--cs-panel); border-radius: var(--cs-radius);
+  box-shadow: 0 8px 40px rgba(0,0,0,.15); z-index: 99999; overflow: hidden; font-size: 14px;
+}
+
+/* 独立访问模式（非 embed）：全屏工作台布局 */
+body.standalone {
+  background: radial-gradient(circle at 20% 10%, #1e293b 0%, #0b1120 70%);
+  min-height: 100vh; padding: 24px 16px;
+  display: flex; align-items: center; justify-content: center;
+}
+body.standalone #cs-root {
+  position: relative; right: auto; bottom: auto;
+  width: min(1040px, 100%); height: min(720px, calc(100vh - 48px));
+  border-radius: 18px; box-shadow: 0 24px 80px rgba(0,0,0,.45);
+  display: grid; grid-template-columns: 270px 1fr; grid-template-rows: auto 1fr auto;
+  overflow: hidden;
+}
+body.standalone #cs-header { grid-column: 1 / -1; grid-row: 1; }
+body.standalone #cs-side { display: flex !important; grid-column: 1; grid-row: 2 / 4; }
+body.standalone #cs-messages { grid-column: 2; grid-row: 2; }
+body.standalone #cs-input-area { grid-column: 2; grid-row: 3; }
+
+#cs-side {
+  display: none; flex-direction: column; gap: 12px;
+  background: #f8fafc; border-right: 1px solid var(--cs-border); padding: 18px 16px; overflow-y: auto;
+}
+#cs-side h3 { font-size: 13px; font-weight: 700; color: #1e293b; margin-bottom: 2px; }
+#cs-side .side-desc { font-size: 12px; color: #64748b; line-height: 1.55; }
+.chip {
+  display: block; width: 100%; text-align: left; padding: 9px 11px;
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 9px;
+  font-size: 12.5px; color: #334155; cursor: pointer; transition: all .15s; font-family: inherit;
+}
+.chip:hover { border-color: var(--cs-primary); color: var(--cs-primary); background: #f0f6ff; }
+.chip:disabled { opacity: .55; cursor: not-allowed; }
+.side-foot { margin-top: auto; font-size: 11px; color: #94a3b8; line-height: 1.6; }
+.side-foot a { color: #64748b; text-decoration: none; }
+
+/* 头部 */
+#cs-header {
+  background: var(--cs-primary); color: #fff; padding: 14px 20px;
+  display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+}
+#cs-header .title { font-size: 15px; font-weight: 600; }
+#cs-header .subtitle { font-size: 11px; opacity: .88; margin-top: 2px; }
+#cs-close {
+  background: rgba(255,255,255,.2); border: none; color: #fff; width: 28px; height: 28px;
+  border-radius: 50%; cursor: pointer; font-size: 16px; display: none; align-items: center; justify-content: center;
+}
+
+/* 消息区域 */
+#cs-messages { flex: 1; overflow-y: auto; padding: 16px 18px; background: var(--cs-bg); display: flex; flex-direction: column; gap: 10px; }
+.cs-msg { padding: 10px 14px; border-radius: var(--cs-radius); max-width: 86%; word-break: break-word; line-height: 1.55; white-space: pre-wrap; }
+.cs-msg.bot { background: var(--cs-bot-bg); color: var(--cs-text); align-self: flex-start; border-bottom-left-radius: 4px; }
+.cs-msg.user { background: var(--cs-user-bg); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+.cs-msg.system { background: #fff3cd; color: #856404; align-self: center; font-size: 12px; padding: 4px 12px; border-radius: 20px; }
+.cs-msg.transferred { background: #fff0f0; color: #c94458; align-self: center; font-size: 12.5px; padding: 8px 14px; border-radius: 12px; }
+.kb-refs { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; padding-top: 6px; border-top: 1px dashed #d7dce6; font-size: 11px; color: #64748b; align-items: center; }
+.kb-ref-tag { background: #e6efff; color: #2563eb; padding: 1px 7px; border-radius: 10px; font-weight: 600; }
+
+/* 输入区 */
+#cs-input-area { padding: 12px 16px; border-top: 1px solid var(--cs-border); display: flex; gap: 8px; flex-shrink: 0; background: var(--cs-panel); }
+#cs-input { flex: 1; border: 1px solid var(--cs-border); border-radius: 20px; padding: 10px 16px; font-size: 14px; outline: none; font-family: inherit; }
+#cs-input:focus { border-color: var(--cs-primary); }
+#cs-send { background: var(--cs-primary); color: #fff; border: none; border-radius: 20px; padding: 0 20px; cursor: pointer; font-size: 14px; }
+#cs-send:disabled { opacity: .5; cursor: not-allowed; }
+
+#cs-messages::-webkit-scrollbar { width: 5px; }
+#cs-messages::-webkit-scrollbar-thumb { background: var(--cs-border); border-radius: 3px; }
+
+.cs-typing { display: inline-flex; gap: 4px; padding: 10px 14px; background: var(--cs-bot-bg); border-radius: var(--cs-radius); border-bottom-left-radius: 4px; align-self: flex-start; }
+.cs-typing span { width: 6px; height: 6px; background: var(--cs-dim); border-radius: 50%; animation: cs-bounce 1.2s infinite; }
+.cs-typing span:nth-child(2) { animation-delay: .2s; }
+.cs-typing span:nth-child(3) { animation-delay: .4s; }
+@keyframes cs-bounce { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
+
+@media (max-width: 720px) {
+  body.standalone { padding: 0; align-items: stretch; }
+  body.standalone #cs-root { height: 100vh; width: 100%; border-radius: 0; display: flex; flex-direction: column; }
+  body.standalone #cs-side { flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--cs-border); padding: 8px 10px; }
+  #cs-side h3, #cs-side .side-desc, .side-foot { display: none; }
+  .chip { white-space: nowrap; width: auto; flex-shrink: 0; font-size: 12px; padding: 6px 10px; }
+}
+</style>
+</head>
+<body>
+
+<button id="cs-fab" onclick="openChat()" style="position:fixed;right:20px;bottom:20px;width:56px;height:56px;border-radius:50%;background:#4f8cff;color:#fff;border:none;cursor:pointer;display:none;align-items:center;justify-content:center;font-size:24px;box-shadow:0 4px 20px rgba(79,140,255,.4);z-index:99999;">💬</button>
+
+<div id="cs-root">
+  <div id="cs-header">
+    <div>
+      <div class="title">智能客服 · 在线演示</div>
+      <div class="subtitle">基于知识库增强（RAG 检索） · 支持多轮对话与敏感诉求自动转人工</div>
+    </div>
+    <button id="cs-close" onclick="closeChat()">✕</button>
+  </div>
+
+  <aside id="cs-side">
+    <h3>试试这些问题</h3>
+    <div class="side-desc">点击下方问题，体验「知识库精准召回 + 大模型润色」的回答效果：</div>
+    <button class="chip" onclick="askQuick(this)">你们支持退货吗？运费谁承担？</button>
+    <button class="chip" onclick="askQuick(this)">下单后多久发货？能查物流吗？</button>
+    <button class="chip" onclick="askQuick(this)">可以开发票吗？多久能开好？</button>
+    <button class="chip" onclick="askQuick(this)">产品保修多久？摔坏了包修吗？</button>
+    <button class="chip" onclick="askQuick(this)">刚买完就降价了，能退差价吗？</button>
+    <button class="chip" onclick="askQuick(this)">我要投诉你们，给我转人工！</button>
+    <div class="side-foot">
+      内置中文 Bigram 检索引擎，命中知识库时会在回复下方标注引用来源。遇到“投诉/转人工”等敏感词自动转人工。<br><br>
+      <a href="/" target="_blank">返回产品首页 →</a>
+    </div>
+  </aside>
+
+  <div id="cs-messages"></div>
+  <div id="cs-input-area">
+    <input id="cs-input" type="text" placeholder="输入您的问题，如：支持退货吗？" onkeydown="if(event.key==='Enter')sendMsg()" autocomplete="off">
+    <button id="cs-send" onclick="sendMsg()">发送</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  const params = new URLSearchParams(window.location.search);
+  const apiBase = (params.get('api') || window.CS_API_BASE || window.location.origin || '').replace(/\/+$/, '');
+  const customerName = params.get('name') || window.CS_CUSTOMER_NAME || '访客';
+  const tenantKey = params.get('t') || window.CS_TENANT_KEY || '';
+
+  const standalone = !params.get('embed');
+  if (standalone) document.body.classList.add('standalone');
+  const messagesEl = document.getElementById('cs-messages');
+  const inputEl = document.getElementById('cs-input');
+  const sendBtn = document.getElementById('cs-send');
+  const rootEl = document.getElementById('cs-root');
+  const fabEl = document.getElementById('cs-fab');
+  const closeBtn = document.getElementById('cs-close');
+  const chipBtns = Array.from(document.querySelectorAll('.chip'));
+
+  let conversationId = null;
+  let sending = false;
+
+  function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function showMsg(text, type, knowledgeRefs) {
+    const div = document.createElement('div');
+    div.className = 'cs-msg ' + (type || 'bot');
+    let html = escapeHtml(text);
+    if (knowledgeRefs && knowledgeRefs.length) {
+      html += '<div class="kb-refs"><span>引用知识库：</span>' +
+        knowledgeRefs.map(k => '<span class="kb-ref-tag">' + escapeHtml(k.title || k) + '</span>').join('') + '</div>';
+    }
+    div.innerHTML = html;
+    messagesEl.appendChild(div);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  function showTyping() {
+    const div = document.createElement('div');
+    div.className = 'cs-typing';
+    div.id = 'cs-typing';
+    div.innerHTML = '<span></span><span></span><span></span>';
+    messagesEl.appendChild(div);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  function removeTyping() {
+    const el = document.getElementById('cs-typing');
+    if (el) el.remove();
+  }
+
+  function openChat() {
+    rootEl.style.display = 'flex';
+    fabEl.style.display = 'none';
+    inputEl.focus();
+  }
+
+  function closeChat() {
+    rootEl.style.display = 'none';
+    fabEl.style.display = 'flex';
+  }
+
+  function askQuick(btn) {
+    if (sending) return;
+    inputEl.value = btn.textContent.trim();
+    sendMsg();
+  }
+
+  async function sendMsg() {
+    if (sending) return;
+    const message = inputEl.value.trim();
+    if (!message) return;
+
+    sending = true;
+    chipBtns.forEach(b => b.disabled = true);
+    showMsg(message, 'user');
+    inputEl.value = '';
+    sendBtn.disabled = true;
+    showTyping();
+
+    try {
+      const body = { message: message, customerName: customerName, channel: 'web' };
+      if (conversationId) body.conversationId = conversationId;
+      if (tenantKey) body.tenantKey = tenantKey;
+
+      const res = await fetch(apiBase + '/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      removeTyping();
+      if (data.conversationId) conversationId = data.conversationId;
+
+      if (data.transferred) {
+        showMsg(data.reply || '正在为您转接人工客服，请稍候。', 'transferred', data.knowledge);
+      } else if (data.error && data.error.includes('频率')) {
+        showMsg('提问有点快啦，请稍等几秒钟再继续咨询～', 'system');
+      } else if (data.error && !data.reply) {
+        showMsg('客服暂时无法回复，请稍后再试。', 'system');
+      } else {
+        showMsg(data.reply, 'bot', data.knowledge);
+      }
+    } catch (e) {
+      removeTyping();
+      showMsg('网络异常，请检查后重试。', 'system');
+    } finally {
+      sending = false;
+      chipBtns.forEach(b => b.disabled = false);
+      sendBtn.disabled = false;
+      inputEl.focus();
+    }
+  }
+
+  async function loadWelcome() {
+    try {
+      const res = await fetch(apiBase + '/api/welcome' + (tenantKey ? '?t=' + encodeURIComponent(tenantKey) : ''));
+      const data = await res.json();
+      const welcome = (data && data.welcomeMessage) || '您好，我是智能客服，很高兴为您服务！请问有什么可以帮您的？';
+      showMsg(welcome, 'bot');
+    } catch (e) {
+      showMsg('您好，我是智能客服，很高兴为您服务！请问有什么可以帮您的？', 'bot');
+    }
+  }
+
+  window.sendMsg = sendMsg;
+  window.openChat = openChat;
+  window.closeChat = closeChat;
+
+  if (standalone) {
+    rootEl.style.display = '';
+    fabEl.style.display = 'none';
+    closeBtn.style.display = 'none';
+  } else {
+    rootEl.style.display = 'none';
+    fabEl.style.display = 'flex';
+    closeBtn.style.display = 'flex';
+  }
+
+  loadWelcome();
+})();
+</script>
+</body>
+</html>

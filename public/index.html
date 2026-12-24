@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 智能客服系统 - 管理面板</title>
+<style>
+:root {
+  --bg: #0f1117;
+  --panel: #181b24;
+  --card: #1e2130;
+  --border: #2a2e3e;
+  --text: #e4e6eb;
+  --text-dim: #8b8fa3;
+  --primary: #4f8cff;
+  --primary-dim: #3a6fcc;
+  --green: #4caf7d;
+  --red: #e0556a;
+  --orange: #e8a23d;
+  --radius: 10px;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+.header { background: var(--panel); border-bottom: 1px solid var(--border); padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+.header h1 { font-size: 18px; font-weight: 600; }
+.header h1 span { color: var(--primary); }
+.header .badge { font-size: 12px; color: var(--text-dim); padding: 4px 10px; background: var(--card); border-radius: 20px; }
+
+.tabs { display: flex; gap: 0; background: var(--panel); border-bottom: 1px solid var(--border); padding: 0 28px; }
+.tab { padding: 12px 22px; cursor: pointer; font-size: 14px; color: var(--text-dim); border-bottom: 2px solid transparent; transition: all .2s; }
+.tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+.tab:hover { color: var(--text); }
+
+.content { padding: 28px; max-width: 1200px; margin: 0 auto; }
+.page { display: none; }
+.page.active { display: block; }
+
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; margin-bottom: 28px; }
+.stat-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+.stat-card .label { font-size: 12px; color: var(--text-dim); margin-bottom: 8px; }
+.stat-card .value { font-size: 28px; font-weight: 700; }
+.stat-card .value.green { color: var(--green); }
+.stat-card .value.orange { color: var(--orange); }
+
+.card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 20px; }
+.card-title { font-size: 16px; font-weight: 600; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; }
+
+button, .btn { background: var(--primary); color: #fff; border: none; padding: 8px 18px; border-radius: 6px; cursor: pointer; font-size: 14px; transition: background .2s; }
+button:hover, .btn:hover { background: var(--primary-dim); }
+button.danger { background: var(--red); }
+button.danger:hover { background: #c94458; }
+button.ghost { background: transparent; color: var(--text-dim); border: 1px solid var(--border); }
+button.ghost:hover { color: var(--text); border-color: var(--text-dim); }
+
+input, textarea, select { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 10px 14px; border-radius: 6px; font-size: 14px; width: 100%; font-family: inherit; }
+input:focus, textarea:focus, select:focus { outline: none; border-color: var(--primary); }
+textarea { resize: vertical; min-height: 80px; }
+label { font-size: 13px; color: var(--text-dim); margin-bottom: 6px; display: block; }
+.form-row { margin-bottom: 16px; }
+.form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--border); font-size: 13px; }
+th { color: var(--text-dim); font-weight: 500; }
+tr:hover { background: rgba(79,140,255,.04); }
+
+.tag { display: inline-block; padding: 2px 8px; background: var(--border); border-radius: 4px; font-size: 11px; color: var(--text-dim); margin-right: 4px; }
+.status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.status-active { background: var(--green); }
+.status-transferred { background: var(--orange); }
+
+.toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 12px 24px; border-radius: 8px; box-shadow: 0 8px 30px rgba(0,0,0,.4); z-index: 9999; opacity: 0; transition: opacity .3s; pointer-events: none; }
+.toast.show { opacity: 1; }
+.toast.error { border-color: var(--red); }
+.toast.success { border-color: var(--green); }
+
+.empty { text-align: center; padding: 40px; color: var(--text-dim); font-size: 14px; }
+.modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.6); display: none; align-items: center; justify-content: center; z-index: 200; }
+.modal-overlay.show { display: flex; }
+.modal { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; width: 500px; max-width: 90vw; max-height: 85vh; overflow-y: auto; }
+.modal-title { font-size: 16px; font-weight: 600; margin-bottom: 20px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+
+.chat-preview { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; max-height: 400px; overflow-y: auto; margin-bottom: 12px; }
+.chat-msg { padding: 8px 12px; border-radius: 8px; margin-bottom: 8px; font-size: 13px; max-width: 80%; }
+.chat-msg.user { background: var(--primary); color: #fff; margin-left: auto; border-bottom-right-radius: 2px; }
+.chat-msg.bot { background: var(--card); border: 1px solid var(--border); margin-right: auto; border-bottom-left-radius: 2px; }
+
+.login-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: var(--bg); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+.login-overlay.hidden { display: none; }
+.login-card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 40px; width: 380px; max-width: 90vw; }
+.login-card h2 { font-size: 18px; font-weight: 600; margin-bottom: 24px; text-align: center; }
+.login-card input { width: 100%; box-sizing: border-box; margin-bottom: 16px; }
+.login-card .login-error { color: var(--red); font-size: 13px; margin-bottom: 12px; text-align: center; min-height: 20px; }
+.login-card .login-actions { display: flex; gap: 10px; margin-top: 8px; }
+.login-card .login-actions button { flex: 1; }
+.header-actions { display: flex; gap: 10px; align-items: center; }
+.tenant-switcher { background: var(--card); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 6px 10px; font-size: 13px; max-width: 220px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="login-overlay" id="login-overlay">
+  <div class="login-card">
+    <h2>AI 智能客服 · 管理后台</h2>
+    <div class="login-error" id="login-error"></div>
+    <div class="form-row">
+      <label style="font-size:13px;color:var(--text-dim);display:block;margin-bottom:6px;">用户名</label>
+      <input type="text" id="login-username" placeholder="admin" autocomplete="username">
+    </div>
+    <div class="form-row">
+      <label style="font-size:13px;color:var(--text-dim);display:block;margin-bottom:6px;">密码</label>
+      <input type="password" id="login-password" placeholder="请输入密码" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div class="login-actions">
+      <button onclick="doLogin()">登录</button>
+    </div>
+  </div>
+</div>
+
+
+<div class="header">
+  <h1>AI <span>智能客服</span> 管理面板</h1>
+  <span class="badge" id="health-badge">加载中...</span>
+  <div class="header-actions">
+    <button class="ghost" onclick="showPasswordModal()">改密</button>
+    <select id="tenant-switcher" class="tenant-switcher" style="display:none" onchange="switchTenant(this.value)"></select>
+    <button class="ghost" onclick="doLogout()">登出</button>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-tab="overview">概览</div>
+  <div class="tab" data-tab="knowledge">知识库</div>
+  <div class="tab" data-tab="conversations">对话记录</div>
+  <div class="tab" data-tab="scripts">话术库</div>
+  <div class="tab" data-tab="settings">设置</div>
+  <div class="tab" data-tab="tenants" id="tab-tenants" style="display:none">租户管理</div>
+</div>
+
+<div class="content">
+  <!-- 概览 -->
+  <div class="page active" id="page-overview">
+    <div class="stat-grid" id="stats-grid"></div>
+    <div class="card">
+      <div class="card-title">热门问题 TOP 10</div>
+      <div id="top-questions"></div>
+    </div>
+  </div>
+
+  <!-- 知识库 -->
+  <div class="page" id="page-knowledge">
+    <div class="card">
+      <div class="card-title">
+        知识库
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="ghost" style="padding:6px 12px;font-size:13px;" onclick="exportKnowledge('csv')">导出 CSV</button>
+          <button class="ghost" style="padding:6px 12px;font-size:13px;" onclick="exportKnowledge('json')">导出 JSON</button>
+          <button class="ghost" style="padding:6px 12px;font-size:13px;" onclick="openImportModal()">批量导入</button>
+          <button onclick="openKbModal()">+ 新增知识</button>
+        </div>
+      </div>
+      <div id="kb-list"></div>
+    </div>
+  </div>
+
+  <!-- 知识库批量导入模态框 -->
+  <div class="modal" id="kb-import-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;align-items:center;justify-content:center;">
+    <div class="card" style="width:min(640px,92vw);max-height:88vh;overflow:auto;margin:0;">
+      <div class="card-title">批量导入知识 <button class="ghost" style="padding:4px 10px;" onclick="closeImportModal()">关闭</button></div>
+      <p style="font-size:13px;color:#666;margin-bottom:10px;">支持 CSV（表头 title,category,tags,content）或 JSON（数组或 {"items":[...]}）。全量校验通过后一次性写入，任意一条不合法则整批不导入。</p>
+      <div style="margin-bottom:10px;"><input type="file" id="kb-import-file" accept=".csv,.json,text/csv,application/json"></div>
+      <textarea id="kb-import-text" rows="9" style="width:100%;font-family:monospace;font-size:12px;padding:8px;" placeholder="title,category,tags,content&#10;退换货政策,售后,退货/换货,支持 7 天无理由退货，需保持商品完好。"></textarea>
+      <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;">
+        <button class="ghost" style="padding:6px 10px;font-size:12px;" onclick="fillImportExample()">填入示例</button>
+        <button onclick="submitImportKnowledge()">校验并导入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 对话记录 -->
+  <div class="page" id="page-conversations">
+    <div class="card">
+      <div class="card-title">对话记录（最近 100 条）</div>
+      <div id="conv-list"></div>
+    </div>
+  </div>
+
+  <!-- 话术库 -->
+  <div class="page" id="page-scripts">
+    <div class="card">
+      <div class="card-title">
+        话术库
+        <button onclick="openScrModal()">+ 新增话术</button>
+      </div>
+      <div id="scr-list"></div>
+    </div>
+  </div>
+
+  <!-- 设置 -->
+  <div class="page" id="page-settings">
+    <div class="card">
+      <div class="card-title">LLM 配置</div>
+      <div id="platform-llm-routing">
+        <div class="form-row">
+          <label>API Base URL</label>
+          <input id="set-baseUrl" placeholder="https://api.siliconflow.cn/v1">
+        </div>
+        <div class="form-row">
+          <label>API Key 环境变量名</label>
+          <input id="set-apiKeyEnv" placeholder="SILICONFLOW_KEY">
+        </div>
+      </div>
+      <div class="form-row">
+        <label>模型名称</label>
+        <input id="set-model" placeholder="Qwen/Qwen3-8B">
+      </div>
+      <div class="form-row">
+        <label>Temperature（0-2）</label>
+        <input id="set-temperature" type="number" step="0.1" min="0" max="2" value="0.7">
+      </div>
+      <div class="form-row">
+        <label>超时时间（毫秒）</label>
+        <input id="set-timeoutMs" type="number" value="60000">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">客服行为</div>
+      <div class="form-row">
+        <label>欢迎语</label>
+        <textarea id="set-welcome" rows="2"></textarea>
+      </div>
+      <div class="form-row">
+        <label>知识检索阈值（0-5，越高越严格）</label>
+        <input id="set-threshold" type="number" min="0" max="5" step="1" value="1">
+      </div>
+      <div class="form-row">
+        <label>
+          <input type="checkbox" id="set-autoTransfer" style="width:auto;margin-right:8px;"> 启用自动转人工
+        </label>
+      </div>
+      <div class="form-row">
+        <label>转人工关键词（逗号分隔）</label>
+        <input id="set-keywords" placeholder="人工,投诉,退款,转人工">
+      </div>
+      <div class="form-row">
+        <label>转人工回复语</label>
+        <textarea id="set-transferReply" rows="2"></textarea>
+      </div>
+      <button onclick="saveSettings()">保存设置</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        数据备份
+        <button onclick="doBackup()">立即备份</button>
+      </div>
+      <div id="backup-status"></div>
+      <div id="backup-list" style="margin-top:12px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 知识库模态框 -->
+<div class="modal-overlay" id="kb-modal">
+  <div class="modal">
+    <div class="modal-title" id="kb-modal-title">新增知识</div>
+    <input type="hidden" id="kb-id">
+    <div class="form-row">
+      <label>标题</label>
+      <input id="kb-title" placeholder="例如：退款政策">
+    </div>
+    <div class="form-row">
+      <label>内容</label>
+      <textarea id="kb-content" rows="5" placeholder="详细的知识内容..."></textarea>
+    </div>
+    <div class="form-row">
+      <label>分类</label>
+      <input id="kb-category" placeholder="例如：售后">
+    </div>
+    <div class="form-row">
+      <label>标签（逗号分隔）</label>
+      <input id="kb-tags" placeholder="退款,售后,政策">
+    </div>
+    <div class="modal-actions">
+      <button class="ghost" onclick="closeKbModal()">取消</button>
+      <button onclick="saveKb()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 话术模态框 -->
+<div class="modal-overlay" id="scr-modal">
+  <div class="modal">
+    <div class="modal-title" id="scr-modal-title">新增话术</div>
+    <input type="hidden" id="scr-id">
+    <div class="form-row">
+      <label>标题</label>
+      <input id="scr-title" placeholder="例如：欢迎语">
+    </div>
+    <div class="form-row">
+      <label>适用场景</label>
+      <input id="scr-scene" placeholder="例如：开场">
+    </div>
+    <div class="form-row">
+      <label>内容</label>
+      <textarea id="scr-content" rows="4" placeholder="话术内容..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="ghost" onclick="closeScrModal()">取消</button>
+      <button onclick="saveScr()">保存</button>
+    </div>
+  </div>
+
+  <!-- 租户管理（仅管理员可见） -->
+  <div class="page" id="page-tenants" style="display:none">
+    <div class="card">
+      <div class="card-title">
+        租户管理
+        <button onclick="openTenantModal()">+ 新建租户</button>
+      </div>
+      <div id="tenant-list"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+function toast(msg, type) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.className = 'toast show ' + (type || '');
+  setTimeout(() => el.className = 'toast ' + (type || ''), 2500);
+}
+
+function escapeHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function formatTime(ts) {
+  if (!ts) return '-';
+  const d = new Date(ts);
+  const pad = (n) => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+
+function withTenant(path) {
+  const key = localStorage.getItem('acs_tenant_key');
+  if (!key) return path;
+  // 仅对租户数据类接口追加租户上下文，管理员通过 ?t= 切换租户
+  const tenantPaths = ['/api/knowledge', '/api/knowledge/export', '/api/knowledge/import', '/api/scripts', '/api/conversations', '/api/stats', '/api/settings'];
+  const basePath = path.split('?')[0];
+  if (tenantPaths.some((p) => basePath === p || basePath.startsWith(p + '/'))) {
+    return path + (path.includes('?') ? '&' : '?') + 't=' + encodeURIComponent(key);
+  }
+  if (path.startsWith('/api/chat/')) {
+    return path + (path.includes('?') ? '&' : '?') + 't=' + encodeURIComponent(key);
+  }
+  return path;
+}
+
+async function api(path, opts) {
+  const headers = { 'Content-Type': 'application/json', ...((opts && opts.headers) || {}) };
+  const token = localStorage.getItem('acs_token');
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  const finalPath = withTenant(path);
+  const res = await fetch(finalPath, { ...(opts || {}), headers });
+  let data;
+  try { data = await res.json(); } catch (e) { data = {}; }
+  if (res.status === 401) {
+    showLogin();
+    throw new Error(data.error || '登录已过期，请重新登录');
+  }
+  if (!res.ok) throw new Error(data.error || '请求失败');
+  return data;
+}
+
+// Tab 切换
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    $('page-' + tab.dataset.tab).classList.add('active');
+    const loaders = { overview: loadOverview, knowledge: loadKnowledge, conversations: loadConversations, scripts: loadScripts, settings: loadSettings, tenants: loadTenants };
+    if (loaders[tab.dataset.tab]) loaders[tab.dataset.tab]();
+  });
+});
+
+// 健康检查
+async function loadHealth() {
+  try {
+    await api('/health');
+    $('health-badge').textContent = '● 在线';
+    $('health-badge').style.color = 'var(--green)';
+  } catch {
+    $('health-badge').textContent = '● 离线';
+    $('health-badge').style.color = 'var(--red)';
+  }
+}
+
+// 概览
+async function loadOverview() {
+  try {
+    const data = await api('/api/stats');
+    const o = data.overview;
+    $('stats-grid').innerHTML = `
+      <div class="stat-card"><div class="label">总会话数</div><div class="value">${o.totalConversations}</div></div>
+      <div class="stat-card"><div class="label">活跃会话</div><div class="value green">${o.activeConversations}</div></div>
+      <div class="stat-card"><div class="label">已转人工</div><div class="value orange">${o.transferredConversations}</div></div>
+      <div class="stat-card"><div class="label">总消息数</div><div class="value">${o.totalMessages}</div></div>
+      <div class="stat-card"><div class="label">平均消息/会话</div><div class="value">${o.avgMessagesPerConversation}</div></div>
+      <div class="stat-card"><div class="label">知识条目</div><div class="value">${o.totalKnowledgeItems}</div></div>
+      <div class="stat-card"><div class="label">话术数</div><div class="value">${o.totalScripts}</div></div>
+    `;
+    if (data.topQuestions.length === 0) {
+      $('top-questions').innerHTML = '<div class="empty">暂无数据</div>';
+    } else {
+      $('top-questions').innerHTML = '<table><tr><th>问题片段</th><th>出现次数</th></tr>' +
+        data.topQuestions.map(q => `<tr><td>${escapeHtml(q.question)}</td><td>${q.count}</td></tr>`).join('') + '</table>';
+    }
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// 知识库
+let kbList = [];
+async function loadKnowledge() {
+  try {
+    const data = await api('/api/knowledge');
+    kbList = data.knowledge;
+    if (kbList.length === 0) {
+      $('kb-list').innerHTML = '<div class="empty">知识库为空，点击右上角"新增知识"开始添加</div>';
+      return;
+    }
+    $('kb-list').innerHTML = '<table><tr><th>标题</th><th>分类</th><th>标签</th><th>更新时间</th><th>操作</th></tr>' +
+      kbList.map(k => `
+        <tr>
+          <td>${escapeHtml(k.title)}</td>
+          <td>${escapeHtml(k.category || '-')}</td>
+          <td>${(k.tags || []).map(t => '<span class="tag">' + escapeHtml(t) + '</span>').join('')}</td>
+          <td>${new Date(k.updatedAt).toLocaleString('zh-CN')}</td>
+          <td>
+            <button class="ghost" style="padding:4px 10px;font-size:12px;" onclick="editKb('${k.id}')">编辑</button>
+            <button class="danger" style="padding:4px 10px;font-size:12px;" onclick="delKb('${k.id}')">删除</button>
+          </td>
+        </tr>
+      `).join('') + '</table>';
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+function openKbModal() {
+  $('kb-modal-title').textContent = '新增知识';
+  $('kb-id').value = '';
+  $('kb-title').value = '';
+  $('kb-content').value = '';
+  $('kb-category').value = '';
+  $('kb-tags').value = '';
+  $('kb-modal').classList.add('show');
+}
+
+function closeKbModal() { $('kb-modal').classList.remove('show'); }
+
+function editKb(id) {
+  const k = kbList.find(x => x.id === id);
+  if (!k) return;
+  $('kb-modal-title').textContent = '编辑知识';
+  $('kb-id').value = k.id;
+  $('kb-title').value = k.title;
+  $('kb-content').value = k.content;
+  $('kb-category').value = k.category || '';
+  $('kb-tags').value = (k.tags || []).join(',');
+  $('kb-modal').classList.add('show');
+}
+
+async function saveKb() {
+  const id = $('kb-id').value;
+  const body = {
+    title: $('kb-title').value.trim(),
+    content: $('kb-content').value.trim(),
+    category: $('kb-category').value.trim(),
+    tags: $('kb-tags').value.split(',').map(t => t.trim()).filter(Boolean),
+  };
+  if (!body.title || !body.content) return toast('标题和内容不能为空', 'error');
+  try {
+    if (id) {
+      await api('/api/knowledge/' + id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    } else {
+      await api('/api/knowledge', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    }
+    toast('保存成功', 'success');
+    closeKbModal();
+    loadKnowledge();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function delKb(id) {
+  if (!confirm('确定删除此知识条目？')) return;
+  try {
+    await api('/api/knowledge/' + id, { method: 'DELETE' });
+    toast('已删除', 'success');
+    loadKnowledge();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function exportKnowledge(format) {
+  try {
+    const token = localStorage.getItem('acs_token');
+    const res = await fetch(withTenant('/api/knowledge/export?format=' + format), {
+      headers: token ? { Authorization: 'Bearer ' + token } : {},
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || '导出失败');
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = format === 'json' ? 'knowledge-export.json' : 'knowledge-export.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    toast('已导出 ' + format.toUpperCase(), 'success');
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+function openImportModal() {
+  $('kb-import-modal').style.display = 'flex';
+}
+function closeImportModal() {
+  $('kb-import-modal').style.display = 'none';
+}
+function fillImportExample() {
+  $('kb-import-text').value = 'title,category,tags,content\n退换货政策,售后,退货/换货,支持 7 天无理由退货，需保持商品及包装完好。\n发票说明,财务,发票/开票,下单后可申请开具电子普通发票，3 个工作日内发送至邮箱。';
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('change', (e) => {
+    if (e.target && e.target.id === 'kb-import-file' && e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      const reader = new FileReader();
+      reader.onload = () => { $('kb-import-text').value = String(reader.result || ''); };
+      reader.readAsText(file, 'utf-8');
+    }
+  });
+}
+
+async function submitImportKnowledge() {
+  const text = ($('kb-import-text').value || '').trim();
+  if (!text) return toast('请粘贴 CSV/JSON 内容或选择文件', 'error');
+  const isJson = text.startsWith('[') || text.startsWith('{');
+  const body = isJson ? { format: 'json', data: text } : { format: 'csv', data: text };
+  try {
+    const result = await api('/api/knowledge/import', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    toast(`成功导入 ${result.imported} 条知识`, 'success');
+    closeImportModal();
+    loadKnowledge();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+// 对话记录
+async function loadConversations() {
+  try {
+    const data = await api('/api/conversations');
+    if (data.conversations.length === 0) {
+      $('conv-list').innerHTML = '<div class="empty">暂无对话记录</div>';
+      return;
+    }
+    $('conv-list').innerHTML = '<table><tr><th>访客</th><th>渠道</th><th>状态</th><th>消息数</th><th>最后更新</th><th>操作</th></tr>' +
+      data.conversations.map(c => `
+        <tr>
+          <td>${escapeHtml(c.customerName)}</td>
+          <td>${escapeHtml(c.channel)}</td>
+          <td><span class="status-dot ${c.status === 'active' ? 'status-active' : 'status-transferred'}"></span>${c.status === 'active' ? '活跃' : '已转人工'}</td>
+          <td>${c.messageCount}</td>
+          <td>${new Date(c.updatedAt).toLocaleString('zh-CN')}</td>
+          <td><button class="ghost" style="padding:4px 10px;font-size:12px;" onclick="viewConv('${c.conversationId}')">查看</button></td>
+        </tr>
+      `).join('') + '</table>';
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function viewConv(id) {
+  try {
+    const data = await api('/api/chat/' + id);
+    const msgs = data.messages.map(m => `<div class="chat-msg ${m.role === 'user' ? 'user' : 'bot'}">${escapeHtml(m.content)}</div>`).join('');
+    alert('访客：' + data.customerName + '\n\n' + msgs);
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+// 话术库
+let scrList = [];
+async function loadScripts() {
+  try {
+    const data = await api('/api/scripts');
+    scrList = data.scripts;
+    if (scrList.length === 0) {
+      $('scr-list').innerHTML = '<div class="empty">话术库为空</div>';
+      return;
+    }
+    $('scr-list').innerHTML = '<table><tr><th>标题</th><th>场景</th><th>内容</th><th>更新时间</th><th>操作</th></tr>' +
+      scrList.map(s => `
+        <tr>
+          <td>${escapeHtml(s.title)}</td>
+          <td>${escapeHtml(s.scene || '-')}</td>
+          <td style="max-width:300px;">${escapeHtml(s.content)}</td>
+          <td>${new Date(s.updatedAt).toLocaleString('zh-CN')}</td>
+          <td>
+            <button class="ghost" style="padding:4px 10px;font-size:12px;" onclick="editScr('${s.id}')">编辑</button>
+            <button class="danger" style="padding:4px 10px;font-size:12px;" onclick="delScr('${s.id}')">删除</button>
+          </td>
+        </tr>
+      `).join('') + '</table>';
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+function openScrModal() {
+  $('scr-modal-title').textContent = '新增话术';
+  $('scr-id').value = '';
+  $('scr-title').value = '';
+  $('scr-scene').value = '';
+  $('scr-content').value = '';
+  $('scr-modal').classList.add('show');
+}
+
+function closeScrModal() { $('scr-modal').classList.remove('show'); }
+
+function editScr(id) {
+  const s = scrList.find(x => x.id === id);
+  if (!s) return;
+  $('scr-modal-title').textContent = '编辑话术';
+  $('scr-id').value = s.id;
+  $('scr-title').value = s.title;
+  $('scr-scene').value = s.scene || '';
+  $('scr-content').value = s.content;
+  $('scr-modal').classList.add('show');
+}
+
+async function saveScr() {
+  const id = $('scr-id').value;
+  const body = {
+    title: $('scr-title').value.trim(),
+    scene: $('scr-scene').value.trim(),
+    content: $('scr-content').value.trim(),
+  };
+  if (!body.title || !body.content) return toast('标题和内容不能为空', 'error');
+  try {
+    if (id) {
+      await api('/api/scripts/' + id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    } else {
+      await api('/api/scripts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    }
+    toast('保存成功', 'success');
+    closeScrModal();
+    loadScripts();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function delScr(id) {
+  if (!confirm('确定删除此话术？')) return;
+  try {
+    await api('/api/scripts/' + id, { method: 'DELETE' });
+    toast('已删除', 'success');
+    loadScripts();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+// 设置
+async function loadSettings() {
+  try {
+    const data = await api('/api/settings');
+    const s = data.settings;
+    $('platform-llm-routing').style.display = localStorage.getItem('acs_role') === 'admin' ? '' : 'none';
+    $('set-baseUrl').value = s.llm.baseUrl || '';
+    $('set-apiKeyEnv').value = s.llm.apiKeyEnv || '';
+    $('set-model').value = s.llm.model || '';
+    $('set-temperature').value = s.llm.temperature != null ? s.llm.temperature : 0.7;
+    $('set-timeoutMs').value = s.llm.timeoutMs || 60000;
+    $('set-welcome').value = s.welcomeMessage || '';
+    $('set-threshold').value = s.knowledgeThreshold != null ? s.knowledgeThreshold : 1;
+    $('set-autoTransfer').checked = s.autoTransfer && s.autoTransfer.enabled;
+    $('set-keywords').value = (s.autoTransfer && s.autoTransfer.keywords || []).join(',');
+    $('set-transferReply').value = s.autoTransfer && s.autoTransfer.reply ? s.autoTransfer.reply : '';
+    loadBackupStatus();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function saveSettings() {
+  const llm = {
+    model: $('set-model').value.trim(),
+    temperature: parseFloat($('set-temperature').value),
+    timeoutMs: parseInt($('set-timeoutMs').value, 10),
+  };
+  if (localStorage.getItem('acs_role') === 'admin') {
+    llm.baseUrl = $('set-baseUrl').value.trim();
+    llm.apiKeyEnv = $('set-apiKeyEnv').value.trim();
+  }
+  const body = {
+    llm,
+    welcomeMessage: $('set-welcome').value.trim(),
+    knowledgeThreshold: parseInt($('set-threshold').value, 10),
+    autoTransfer: {
+      enabled: $('set-autoTransfer').checked,
+      keywords: $('set-keywords').value.split(',').map(t => t.trim()).filter(Boolean),
+      reply: $('set-transferReply').value.trim(),
+    },
+  };
+  try {
+    await api('/api/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    toast('设置已保存', 'success');
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+// ---------- 登录鉴权 ----------
+
+function showLogin() {
+  $('login-overlay').classList.remove('hidden');
+}
+
+function hideLogin() {
+  $('login-overlay').classList.add('hidden');
+}
+
+async function doLogin() {
+  const username = $('login-username').value.trim();
+  const password = $('login-password').value;
+  const errEl = $('login-error');
+  errEl.textContent = '';
+  if (!username || !password) { errEl.textContent = '请输入用户名和密码'; return; }
+  try {
+    const data = await api('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password }),
+    });
+    localStorage.setItem('acs_token', data.token);
+    localStorage.setItem('acs_role', data.role || '');
+    localStorage.setItem('acs_tenant_id', data.tenantId || '');
+    localStorage.setItem('acs_tenant_key', (data.tenant && data.tenant.key) || '');
+    $('login-password').value = '';
+    hideLogin();
+    toast('登录成功', 'success');
+    startApp();
+  } catch (e) {
+    errEl.textContent = e.message;
+  }
+}
+
+function doLogout() {
+  const token = localStorage.getItem('acs_token');
+  if (token) {
+    api('/api/auth/logout', { method: 'POST' }).catch(() => {});
+  }
+  localStorage.removeItem('acs_token');
+  localStorage.removeItem('acs_role');
+  localStorage.removeItem('acs_tenant_id');
+  localStorage.removeItem('acs_tenant_key');
+  $('tenant-switcher').style.display = 'none';
+  showLogin();
+  toast('已登出', '');
+}
+
+function showPasswordModal() {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay show';
+  overlay.innerHTML = `<div class="modal">
+    <div class="modal-title">修改密码</div>
+    <div class="form-row">
+      <label style="font-size:13px;color:var(--text-dim);display:block;margin-bottom:6px;">当前密码</label>
+      <input type="password" id="pw-old" placeholder="请输入当前密码">
+    </div>
+    <div class="form-row">
+      <label style="font-size:13px;color:var(--text-dim);display:block;margin-bottom:6px;">新密码（至少6位）</label>
+      <input type="password" id="pw-new" placeholder="请输入新密码" onkeydown="if(event.key==='Enter')submitPassword()">
+    </div>
+    <div class="modal-actions">
+      <button class="ghost" onclick="this.closest('.modal-overlay').remove()">取消</button>
+      <button onclick="submitPassword()">确认修改</button>
+    </div>
+  </div>`;
+  document.body.appendChild(overlay);
+}
+
+async function submitPassword() {
+  const oldPassword = $('pw-old').value;
+  const newPassword = $('pw-new').value;
+  if (!oldPassword || !newPassword) { toast('请填写完整', 'error'); return; }
+  if (newPassword.length < 6) { toast('新密码至少6位', 'error'); return; }
+  try {
+    await api('/api/auth/password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ oldPassword, newPassword }),
+    });
+    toast('密码修改成功，请重新登录', 'success');
+    document.querySelector('.modal-overlay.show')?.remove();
+    doLogout();
+  } catch (e) {
+    toast(e.message, 'error');
+  }
+}
+
+// ---------- 租户管理 ----------
+
+async function loadSession() {
+  try {
+    const data = await api('/api/tenant/me');
+    localStorage.setItem('acs_role', data.role);
+    if (data.role === 'admin') {
+      $('tab-tenants').style.display = '';
+      $('page-tenants').style.display = '';
+      $('tenant-switcher').style.display = '';
+      await loadTenants();
+    } else {
+      $('tab-tenants').style.display = 'none';
+      $('page-tenants').style.display = 'none';
+      $('tenant-switcher').style.display = 'none';
+    }
+  } catch (e) { /* 401 已由 api() 触发登录页 */ }
+}
+
+async function loadTenants() {
+  try {
+    const data = await api('/api/tenants');
+    const list = data.tenants || [];
+    const container = $('tenant-list');
+    if (list.length === 0) {
+      container.innerHTML = '<div class="empty">暂无租户</div>';
+      return;
+    }
+    const planLabel = { free: '免费版', pro: '专业版', team: '团队版' };
+    const rows = list.map((t) => {
+      const isDefault = t.id === 'default';
+      const u = t.usage || {};
+      return '<tr>' +
+        '<td><b>' + escapeHtml(t.name) + '</b><br><span class="tag">' + escapeHtml(t.key) + '</span></td>' +
+        '<td>' + escapeHtml(t.username) + '</td>' +
+        '<td><span class="tag">' + (planLabel[t.plan] || t.plan || '免费版') + '</span></td>' +
+        '<td>月会话 ' + (u.conversations || 0) + ' / 消息 ' + (u.messages || 0) + '</td>' +
+        '<td>知识 ' + t.stats.knowledge + ' / 话术 ' + t.stats.scripts + ' / 会话 ' + t.stats.conversations + '</td>' +
+        '<td>' + formatTime(t.createdAt) + '</td>' +
+        '<td style="text-align:right">' +
+          '<button class="ghost" onclick="switchTenant(\'' + escapeHtml(t.key) + '\')">切换</button> ' +
+          '<button class="ghost" onclick="changeTenantPlan(\'' + t.id + '\',\'' + (t.plan || 'free') + '\')">改套餐</button> ' +
+          '<button class="ghost" onclick="resetTenantPassword(\'' + t.id + '\')">重置密码</button> ' +
+          (isDefault ? '' : '<button class="ghost" style="color:var(--red);border-color:var(--red)" onclick="deleteTenant(\'' + t.id + '\')">删除</button>') +
+        '</td>' +
+      '</tr>';
+    }).join('');
+    container.innerHTML = '<table><thead><tr><th>租户</th><th>用户名</th><th>套餐</th><th>用量</th><th>数据</th><th>创建时间</th><th style="text-align:right">操作</th></tr></thead><tbody>' + rows + '</tbody></table>';
+    // 填充租户切换器
+    const sw = $('tenant-switcher');
+    const currentKey = localStorage.getItem('acs_tenant_key');
+    sw.innerHTML = list.map((t) => '<option value="' + escapeHtml(t.key) + '" ' + (t.key === currentKey ? 'selected' : '') + '>' + escapeHtml(t.name) + '</option>').join('');
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+function switchTenant(key) {
+  localStorage.setItem('acs_tenant_key', key);
+  refreshCurrentTab();
+  toast('已切换租户', 'success');
+}
+
+function refreshCurrentTab() {
+  const activeTab = document.querySelector('.tab.active');
+  if (!activeTab) return;
+  const loaders = { overview: loadOverview, knowledge: loadKnowledge, conversations: loadConversations, scripts: loadScripts, settings: loadSettings, tenants: loadTenants };
+  if (loaders[activeTab.dataset.tab]) loaders[activeTab.dataset.tab]();
+}
+
+function openTenantModal() {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay show';
+  overlay.innerHTML = '<div class="modal">' +
+    '<div class="modal-title">新建租户</div>' +
+    '<div class="form-row"><label>租户名称</label><input id="tn-name" placeholder="如：XX电商"></div>' +
+    '<div class="form-row"><label>登录用户名</label><input id="tn-username" placeholder="登录账号"></div>' +
+    '<div class="form-row"><label>初始密码（可留空，系统随机生成）</label><input id="tn-password" placeholder="至少6位"></div>' +
+    '<div class="form-row"><label>套餐</label><select id="tn-plan"><option value="free">免费版（100月会话）</option><option value="pro">专业版（5000月会话）</option><option value="team">团队版（不限会话）</option></select></div>' +
+    '<div class="modal-actions"><button class="ghost" onclick="this.closest(\'.modal-overlay\').remove()">取消</button><button onclick="createTenant()">创建</button></div>' +
+    '</div>';
+  document.body.appendChild(overlay);
+}
+
+async function createTenant() {
+  const name = $('tn-name').value.trim();
+  const username = $('tn-username').value.trim();
+  const password = $('tn-password').value;
+  if (!name || !username) { toast('请填写名称和用户名', 'error'); return; }
+  try {
+    const plan = $('tn-plan').value;
+    const data = await api('/api/tenants', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, username, password: password || undefined, plan }),
+    });
+    toast('租户创建成功，初始密码：' + data.initialPassword + '（请转告买家）', 'success');
+    document.querySelector('.modal-overlay.show')?.remove();
+    loadTenants();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function deleteTenant(id) {
+  if (!confirm('确定删除该租户？该租户的所有数据将被清除，不可恢复。')) return;
+  try {
+    await api('/api/tenants/' + id, { method: 'DELETE' });
+    toast('租户已删除', 'success');
+    loadTenants();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+function resetTenantPassword(id) {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay show';
+  overlay.innerHTML = '<div class="modal">' +
+    '<div class="modal-title">重置租户密码</div>' +
+    '<div class="form-row"><label>新密码（至少6位）</label><input id="rp-new" placeholder="请输入新密码" onkeydown="if(event.key===\'Enter\')submitResetPw(\'' + id + '\')"></div>' +
+    '<div class="modal-actions"><button class="ghost" onclick="this.closest(\'.modal-overlay\').remove()">取消</button><button onclick="submitResetPw(\'' + id + '\')">确认重置</button></div>' +
+    '</div>';
+  document.body.appendChild(overlay);
+}
+
+async function submitResetPw(id) {
+  const newPassword = $('rp-new').value;
+  if (newPassword.length < 6) { toast('密码至少6位', 'error'); return; }
+  try {
+    await api('/api/tenants/' + id + '/password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ newPassword }),
+    });
+    toast('密码已重置', 'success');
+    document.querySelector('.modal-overlay.show')?.remove();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+function changeTenantPlan(id, currentPlan) {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay show';
+  overlay.innerHTML = '<div class="modal">' +
+    '<div class="modal-title">修改租户套餐</div>' +
+    '<div class="form-row"><label>套餐</label><select id="pl-select">' +
+      '<option value="free"' + (currentPlan === 'free' ? ' selected' : '') + '>免费版（100月会话）</option>' +
+      '<option value="pro"' + (currentPlan === 'pro' ? ' selected' : '') + '>专业版（5000月会话）</option>' +
+      '<option value="team"' + (currentPlan === 'team' ? ' selected' : '') + '>团队版（不限会话）</option>' +
+    '</select></div>' +
+    '<div class="modal-actions"><button class="ghost" onclick="this.closest(\'.modal-overlay\').remove()">取消</button><button onclick="submitPlanChange(\'' + id + '\')">确认修改</button></div>' +
+    '</div>';
+  document.body.appendChild(overlay);
+}
+
+async function submitPlanChange(id) {
+  const plan = $('pl-select').value;
+  try {
+    await api('/api/tenants/' + id + '/plan', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ plan }),
+    });
+    toast('套餐已修改', 'success');
+    document.querySelector('.modal-overlay.show')?.remove();
+    loadTenants();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+// ---------- 数据备份 ----------
+
+function formatSize(bytes) {
+  if (!bytes || bytes < 1024) return (bytes || 0) + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+}
+
+async function loadBackupStatus() {
+  try {
+    const data = await api('/api/backup/status');
+    const el = $('backup-status');
+    if (!el) return;
+    const last = data.lastBackup;
+    const lastText = last ? formatTime(last.time) + '（' + formatSize(last.size) + '）' : '暂无备份';
+    el.innerHTML = '<div class="form-row"><label>最近备份</label><span>' + lastText + '</span></div>' +
+      '<div class="form-row"><label>备份间隔</label><span>每 ' + data.intervalHours + ' 小时</span></div>' +
+      '<div class="form-row"><label>保留策略</label><span>保留 ' + data.retentionDays + ' 天</span></div>' +
+      '<div class="form-row"><label>备份总数</label><span>' + data.backupCount + ' 份</span></div>';
+    loadBackupList();
+  } catch (e) { /* 非管理员无权访问，静默 */ }
+}
+
+async function loadBackupList() {
+  try {
+    const data = await api('/api/backup/list');
+    const container = $('backup-list');
+    if (!container) return;
+    const backups = data.backups || [];
+    if (backups.length === 0) {
+      container.innerHTML = '<div class="empty">暂无备份</div>';
+      return;
+    }
+    container.innerHTML = '<table><thead><tr><th>备份名称</th><th>时间</th><th>大小</th></tr></thead><tbody>' +
+      backups.map((b) => '<tr><td><span class="tag">' + escapeHtml(b.name) + '</span></td><td>' + formatTime(b.time) + '</td><td>' + formatSize(b.size) + '</td></tr>').join('') +
+      '</tbody></table>';
+  } catch (e) { /* 非管理员静默 */ }
+}
+
+async function doBackup() {
+  try {
+    const data = await api('/api/backup', { method: 'POST' });
+    toast('备份完成：' + data.path, 'success');
+    loadBackupStatus();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+// ---------- 启动 ----------
+
+function startApp() {
+  loadHealth();
+  loadSession();
+  loadOverview();
+  loadBackupStatus();
+  setInterval(loadHealth, 30000);
+}
+
+// 检查登录状态
+const savedToken = localStorage.getItem('acs_token');
+if (savedToken) {
+  startApp();
+} else {
+  showLogin();
+}
+</script>
+</body>
+</html>

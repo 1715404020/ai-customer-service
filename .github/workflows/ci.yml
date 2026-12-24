@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [18, 20, 22]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Show version
+        run: node --version
+
+      - name: Syntax check
+        run: |
+          node --check server.js
+          node --check engine.js
+          node --check store.js
+          node --check knowledge-io.js
+
+      - name: Run unit tests
+        run: npm test
+        env:
+          ACS_PORT: 18790
+          SILICONFLOW_KEY: sk-ci-dummy-not-real
