@@ -10,11 +10,11 @@
 
 ## 界面预览
 
-![产品首页](screenshot-landing.png)
+| 产品官网与套餐 | 在线聊天与知识引用 | 管理后台：知识库与批量导入导出 |
+|---|---|---|
+| ![产品首页](screenshot-landing.png) | ![在线聊天：知识库检索引用与回答](screenshot-chat.png) | ![管理后台：知识库与批量导入导出](screenshot-kb.png) |
 
-![在线聊天：知识库检索引用与回答](screenshot-chat.png)
-
-![管理后台：知识库与批量导入导出](screenshot-kb.png)
+详细体验动线与功能说明见 [DEMO.md](./DEMO.md)。
 
 ## 它能做什么
 
@@ -246,28 +246,32 @@ GET /api/chat/{conversationId}
 
 ```
 ai-customer-service/
+ai-customer-service/
 ├── server.js              # 主服务（HTTP 路由、对话接口、管理 API）
 ├── engine.js              # 对话引擎（知识检索、系统提示、转人工检测）
+├── knowledge-io.js        # 知识库 CSV/JSON 导入解析与原子导出
 ├── llm.js                 # LLM 客户端（OpenAI 兼容接口，默认硅基流动）
-├── store.js               # 数据持久化（JSON 文件存储）
-├── auth.js                # 管理员登录鉴权
+├── store.js               # 数据持久化（多租户 JSON 原子写存储）
+├── auth.js                # 管理员与租户登录鉴权（scrypt）
+├── login-limit.js         # 登录失败频率限制
+├── request-body.js        # 请求体大小限制与 JSON 解析
+├── backup.js              # 定时原子快照备份与过期清理
+├── seed-faq.js            # 预置电商 FAQ 种子脚本（幂等）
+├── demo-knowledge.js      # 初始演示知识数据
 ├── package.json
 ├── config.example.json    # 配置模板
 ├── .env.example           # 环境变量模板
-├── 一键启动.bat           # Windows 一键启动
-├── 一键启动.sh            # Linux/macOS 一键启动
+├── 一键启动.bat / .sh     # Windows / Linux / macOS 一键启动
+├── DEMO.md / DEPLOYMENT.md / TROUBLESHOOTING.md  # 演示 / 部署 / 排障文档
 ├── public/
-│   ├── index.html         # 管理面板
-│   ├── chat.html          # 嵌入式聊天组件
-│   └── landing.html       # 销售落地页
+│   ├── index.html         # 管理面板（知识库/话术/会话/统计/设置/租户）
+│   ├── chat.html          # 嵌入式聊天组件（支持全屏工作台与 iframe）
+│   └── landing.html       # 产品官网首页（线上 `/` 路由）
 ├── test/
-│   └── smoke-test.js      # 冒烟测试（89 项）
+│   ├── smoke-test.js      # HTTP 接口冒烟测试（137 项断言）
+│   └── *.test.js          # Node 内置 test runner 单元测试（7 个文件，42 项单测）
 ├── sales/                 # 销售话术（SALES-SCRIPT.md）与案例（USE-CASES.md）
-└── data/                  # 运行时数据（自动生成）
-    ├── knowledge.json     # 知识库
-    ├── scripts.json       # 话术库
-    ├── conversations.json # 会话记录
-    └── settings.json      # 系统设置
+└── data/                  # 运行时数据（自动生成，已加入 .gitignore）
 ```
 
 ## 技术特点
@@ -282,10 +286,13 @@ ai-customer-service/
 ## 测试
 
 ```bash
-node test/smoke-test.js
+npm test          # 运行全部测试：42 项单元测试 + 137 项接口断言
 ```
 
-89 项测试覆盖：健康检查、知识库CRUD、话术CRUD、设置、统计、对话接口、多轮对话、会话列表、面板组件、路由。
+- 单元测试（Node 内置 test runner，7 个测试文件）：认证安全、请求体限制、LLM 超时与断流治理、登录限流、备份可靠性、存储原子写、中文检索与知识库导入导出。
+- 接口冒烟测试（`node test/smoke-test.js`，137 项断言）：健康检查、知识库 CRUD、批量导入导出（CSV/JSON/原子校验）、话术 CRUD、设置、统计、对话接口、多轮对话、自动转人工、多租户隔离与配额、会话列表、面板路由。
+
+GitHub Actions CI 在 Node.js 18 / 20 / 22 三个版本上自动运行全量测试。
 
 ## 许可证
 
